@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تحدي أمازون - الشات التنافسي</title>
+    <style>
+        :root { --amazon-orange: #ff9900; --amazon-blue: #232f3e; }
+        body { font-family: 'Segoe UI', sans-serif; background: #eaeded; margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* المتصدرين */
+        .leaderboard { background: #232f3e; color: white; padding: 10px; display: flex; gap: 10px; overflow-x: auto; border-bottom: 3px solid var(--amazon-orange); }
+        .player-card { background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px; min-width: 100px; text-align: center; transition: 0.3s; }
+        .player-card.top-one { background: rgba(255, 215, 0, 0.3); border: 1px solid gold; }
+
+        .main-container { display: flex; flex: 1; overflow: hidden; }
+
+        /* الشات المباشر */
+        .chat-section { width: 300px; background: white; border-left: 2px solid #ddd; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column-reverse; gap: 8px; }
+        .msg { padding: 8px; border-radius: 8px; font-size: 13px; line-height: 1.4; position: relative; }
+        .msg-bot { background: #f0f2f5; align-self: flex-start; border-right: 3px solid var(--amazon-blue); }
+        .msg-system { background: #fff3cd; text-align: center; font-size: 11px; color: #856404; }
+        .sender-name { font-weight: bold; color: var(--amazon-blue); display: block; font-size: 11px; }
+
+        /* المنتجات */
+        .products-area { flex: 1; overflow-y: auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+        .product { background: white; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #ddd; transition: 0.2s; }
+        .product.sold { opacity: 0.4; pointer-events: none; background: #eee; }
+        
+        .buy-btn { background: #ffd814; border: 1px solid #fcd200; width: 100%; padding: 8px; cursor: pointer; border-radius: 5px; font-weight: bold; }
+        .stats-footer { background: #37475a; color: white; padding: 8px; display: flex; justify-content: space-around; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="leaderboard" id="board"></div>
+
+    <div class="main-container">
+        <!-- شات المنافسة -->
+        <div class="chat-section">
+            <div style="background:var(--amazon-blue); color:white; padding:10px; text-align:center; font-weight:bold;">الدردشة التنافسية 💬</div>
+            <div class="chat-messages" id="chatBox">
+                <div class="msg msg-system">بدأت المسابقة! من سيشتري 300 غرض أولاً؟</div>
+            </div>
+        </div>
+
+        <!-- المنتجات -->
+        <div class="products-area">
+            <div class="grid" id="productGrid"></div>
+        </div>
+    </div>
+
+    <div class="stats-footer">
+        <span>💰 الرصيد: ∞</span>
+        <span>⭐ ليفل: <span id="ui-lvl">1</span></span>
+        <span>📦 مجموع مشترياتك: <span id="ui-count">0</span></span>
+    </div>
+
+    <script>
+        let myItems = 0;
+        let myLevel = 1;
+        
+        const bots = [
+            { name: "فهد_المدمر", count: 0, personality: "aggressive" },
+            { name: "سارة_سمارت", count: 0, personality: "friendly" },
+            { name: "مستر_هكر", count: 0, personality: "funny" },
+            { name: "الجوكر", count: 0, personality: "cocky" }
+        ];
+
+        // 1. توليد 300 منتج
+        function generate() {
+            const g = document.getElementById('productGrid');
+            for(let i=1; i<=300; i++) {
+                g.innerHTML += `
+                    <div class="product" id="p-${i}">
+                        <div style="font-size:25px">🎁</div>
+                        <div style="font-size:11px; margin:5px 0;">غرض #${i}</div>
+                        <button class="buy-btn" onclick="buy(${i})">اقتنص</button>
+                    </div>
+                `;
+            }
+        }
+
+        // 2. وظيفة الشراء
+        function buy(id) {
+            const card = document.getElementById(`p-${id}`);
+            if(card.classList.contains('sold')) return;
+
+            card.classList.add('sold');
+            myItems++;
+            
+            // تحديث الليفل كل 5 أغراض إضافية
+            let target = (myLevel * 5);
+            if(myItems >= target) {
+                myLevel++;
+                addChat("النظام", `تهانينا! أنت الآن في المستوى ${myLevel}`, "system");
+            }
+
+            updateUI();
+            checkCompetition("أنت", id);
+        }
+
+        // 3. إضافة رسائل للشات
+        function addChat(sender, text, type="bot") {
+            const box = document.getElementById('chatBox');
+            const div = document.createElement('div');
+            div.className = `msg msg-${type}`;
+            div.innerHTML = type === "bot" ? `<span class="sender-name">${sender}</span> ${text}` : text;
+            box.prepend(div);
+        }
+
+        // 4. نظام "التسابق" والردود المبرمجة
+        function checkCompetition(user, itemId) {
+            // ردود أفعال عشوائية من البوتات
+            const bot = bots[Math.floor(Math.random()*bots.length)];
+            const reactions = [
+                `مستحيل! كيف أخذت القطعة #${itemId} قبلي؟ 😠`,
+                `مبروك يا بطل، لكن سأسبقك في الليفل القادم 😉`,
+                `أنت سريع جداً! هل تستخدم بوت؟ 😂`,
+                `لقد بدأت أشعر بالخطر منك.. سأشتري الآن!`,
+                `لا تفرح كثيراً، رصيدي أيضاً لا نهائي!`
+            ];
+            
+            if(user === "أنت") {
+                setTimeout(() => addChat(bot.name, reactions[Math.floor(Math.random()*reactions.length)]), 1000);
+            }
+        }
+
+        // 5. محاكاة شراء البوتات
+        function botLoop() {
+            const bot = bots[Math.floor(Math.random()*bots.length)];
+            bot.count += Math.floor(Math.random()*2) + 1;
+            
+            if(Math.random() > 0.7) {
+                addChat(bot.name, `اشتريت 3 قطع جديدة! أنا الآن في المركز ${bot.count > myItems ? 'الأول' : 'الثاني'} 😎`);
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('ui-lvl').innerText = myLevel;
+            document.getElementById('ui-count').innerText = myItems;
+
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            
+            let all = [{name: "أنت", count: myItems, isMe: true}, ...bots].sort((a,b) => b.count - a.count);
+            
+            all.forEach((p, idx) => {
+                board.innerHTML += `
+                    <div class="player-card ${idx === 0 ? 'top-one' : ''}">
+                        <div style="font-size:10px">${idx === 0 ? '👑 ' : ''}${p.name}</div>
+                        <div style="font-weight:bold">${p.count} غرض</div>
+                    </div>
+                `;
+            });
+        }
+
+        generate();
+        updateUI();
+        setInterval(botLoop, 4000); // البوتات تتحدث وتشتري كل 4 ثواني
+
+    </script>
+</body>
+</html>
